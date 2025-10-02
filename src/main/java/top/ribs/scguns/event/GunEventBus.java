@@ -320,17 +320,6 @@ public class GunEventBus {
                         ejectCasing(level, player, mirror);
                     }
                 }
-                if (gun.getProjectile().casingType != null && !player.getAbilities().instabuild && !gun.getProjectile().ejectDuringReload()) {
-                    ItemStack casingStack = new ItemStack(Objects.requireNonNull(ForgeRegistries.ITEMS.getValue(gun.getProjectile().casingType)));
-                    double baseChance = 0.4;
-                    int enchantmentLevel = EnchantmentHelper.getItemEnchantmentLevel(ModEnchantments.SHELL_CATCHER.get(), heldItem);
-                    double finalChance = baseChance + (enchantmentLevel * 0.15);
-                    if (Math.random() < finalChance) {
-                        if (addCasingToPouch(player, casingStack)) {
-                            spawnCasingInWorld(level, player, casingStack);
-                        }
-                    }
-                }
             }
 
             if (heldItem.isDamageableItem()) {

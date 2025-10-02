@@ -41,6 +41,7 @@ import top.ribs.scguns.client.handler.BeamHandler;
 import top.ribs.scguns.common.*;
 import top.ribs.scguns.common.container.AttachmentContainer;
 import top.ribs.scguns.entity.projectile.ProjectileEntity;
+import top.ribs.scguns.event.GunEventBus;
 import top.ribs.scguns.event.GunFireEvent;
 import top.ribs.scguns.init.ModDamageTypes;
 import top.ribs.scguns.init.ModEnchantments;
@@ -89,11 +90,10 @@ public class ServerPlayHandler {
         ItemStack heldItem = player.getItemInHand(InteractionHand.MAIN_HAND);
 
         // Basic validation
-        if (!(heldItem.getItem() instanceof GunItem)) {
+        if (!(heldItem.getItem() instanceof GunItem item)) {
             return;
         }
 
-        GunItem item = (GunItem)heldItem.getItem();
         if (!Gun.hasAmmo(heldItem) && !player.isCreative()) {
             world.playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.3F, 0.8F);
@@ -144,6 +144,32 @@ public class ServerPlayHandler {
                 }
             }
         }
+        // Add casing ejection logic to server-side shooting
+        if (Config.COMMON.gameplay.spawnCasings.get()) {
+            if (modifiedGun.getProjectile().casingType != null && !player.getAbilities().instabuild && !modifiedGun.getProjectile().ejectDuringReload()) {
+                ItemStack casingStack = new ItemStack(Objects.requireNonNull(ForgeRegistries.ITEMS.getValue(modifiedGun.getProjectile().casingType)));
+
+                double baseChance = 0.4;
+                int enchantmentLevel = EnchantmentHelper.getItemEnchantmentLevel(ModEnchantments.SHELL_CATCHER.get(), heldItem);
+                double finalChance = baseChance + (enchantmentLevel * 0.15);
+
+                if (Math.random() < finalChance) {
+                    if (!GunEventBus.addCasingToPouch(player, casingStack)) {
+                        GunEventBus.spawnCasingInWorld(world, player, casingStack);
+                    }
+                }
+            }
+        }
+        if (!player.isCreative()) {
+            if (Config.COMMON.gameplay.enableGunDamage.get()) {
+                GunEventBus.damageGun(heldItem, world, player);
+            }
+            if (Config.COMMON.gameplay.enableAttachmentDamage.get()) {
+                GunEventBus.damageAttachments(heldItem, world, player);
+            }
+
+        }
+
         ResourceLocation fireSound = getFireSound(heldItem, modifiedGun);
         if (fireSound != null) {
             playFireSound(player, world, heldItem, modifiedGun, fireSound);
